@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this code in your research, please cite the associated journal article."
+title: "MATLAB code for: Spatial SWIPT multiplexing and physical layer security enabled by near-field focusing and wavefront precoding"
+authors:
+  - family-names: "Ayestarán"
+    given-names: "Rafael G."
+    orcid: "https://orcid.org/0000-0002-9775-9448"
+keywords:
+  - "Near-field focusing (NFF)"
+  - "Symbol-level precoding (SLP)"
+  - "Wireless power transfer (WPT)"
+  - "Physical layer security (PLS)"
+  - "6G"
+  - "MIMO"
+license: MIT
+preferred-citation:
+  type: article
+  authors:
+    - family-names: "Ayestarán"
+      given-names: "Rafael G."
+  title: "Spatial SWIPT multiplexing and physical layer security enabled by near-field focusing and wavefront precoding"
+  journal: "Physical Communication"
+  volume: 81
+  year: 2026
+  start: 103447
+  issn: "1874-4907"
+  doi: "10.1016/j.phycom.2026.103447"
+  url: "https://www.sciencedirect.com/science/article/pii/S1874490726004568"
