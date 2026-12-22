@@ -1,0 +1,14 @@
+# Archivos temporales y de autoguardado de MATLAB
+*.asv
+*.m~
+*.autosave
+
+# Archivos compilados y caché de Simulink / MEX
+*.mex*
+*.slxc
+slprj/
+sfprj/
+
+# Archivos de sistema (Windows / macOS)
+Thumbs.db
+.DS_Store
