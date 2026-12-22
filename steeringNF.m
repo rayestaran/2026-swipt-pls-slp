@@ -8,7 +8,7 @@ function g=steeringNF(pos_elements,pos_measurement,AntennaType)
 %   pos_measurement         Position coordinates where the field is calculated
 %                           Each row = 3 coordenates
 %   AntennaType (optional)
-%   'isotropica'(default),'parche-total' (patch)
+%   'isotropica'(isotropic, default),'parche-total' (patch)
 % outputs:
 %   g                       Steering/Channel matrix
 %                           Distribution: pos_elements x pos_measurement

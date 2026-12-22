@@ -1,6 +1,4 @@
 % =========================================================================
-% IEEE TVT, NFF 3D + 64-QAM using SLP
-%
 % Author: Rafael G. Ayestarán, University of Oviedo (Spain), March 2026
 % =========================================================================
 clear; clc; close all;
@@ -50,7 +48,7 @@ const_base = X_grid(:) + 1j*Y_grid(:); % The 64 symbols
 
 % Theorical max focus Amax
 A_max = sum(abs(H_u_norm)) / sqrt(Nt);
-Target_max = factor_foco * A_max; % Amplitud máxima a alcanzar en el foco
+Target_max = factor_foco * A_max; % Max amplitude at focal point
 
 % Constelation normalization to one, so that it corresponds to how Amax_wit
 % has been calculated.
@@ -104,9 +102,9 @@ Rx_user_slp = H_u_norm.' * X_tx_slp;
 Rx_eve_slp  = H_e_norm.'  * X_tx_slp;
 
 %% Metrics, noise and equalization
-SNR_dB = 45; % Tu SNR original
+SNR_dB = 45; 
 
-% Añadir ruido AWGN (basado en la potencia recibida por el usuario)
+% Add AWGN (according to power at user)
 sig_pwr_slp = mean(abs(Rx_user_slp).^2);
 noise_var_slp = sig_pwr_slp * 10^(-SNR_dB/10);
 
@@ -152,7 +150,7 @@ title('NFF: Eavesdropper Rx'); grid on; axis square;
 xlim([-1.2 1.2]); ylim([-1.2 1.2]);
 subtitle('Constellation perfectly preserved');
 
-% --- FILA 2: SLP PROPUESTO ---
+% --- ROW 2: SLP ---
 subplot(2,3,4);
 scatter(real(X_tx_slp(1, 1:500)), imag(X_tx_slp(1, 1:500)), 15, 'b', 'filled'); 
 title('SLP Tx Antenna 1'); grid on; axis square; 

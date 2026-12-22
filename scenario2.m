@@ -1,6 +1,4 @@
 % =========================================================================
-% IEEE TVT, NFF 3D + 64-QAM using SLP
-%
 % Author: Rafael G. Ayestarán, University of Oviedo (Spain), March 2026
 % =========================================================================
 clear; clc; close all;
@@ -143,7 +141,7 @@ Rx_WPT = ((H_wpt * X_tx) + gen_noise_wpt(num_symb)) / loss_factor_wpt;
 Rx_WIT = ((H_wit * X_tx) + gen_noise_wit(num_symb)) / loss_factor_wit;
 
 %% Plots
-fig1 = figure('Name', '6G NFF (16x16 UPA) - SWIPT Espacial');
+fig1 = figure('Name', '6G NFF (16x16 UPA) - Spatial SWIPT');
 t = tiledlayout(1,3,'Padding','compact','TileSpacing','compact');
 
 % Definition of contour levels
@@ -209,7 +207,7 @@ grid on; axis square; xlim([-0.5 0.5]); ylim([-0.5 0.5]);
 title('WIT Target (64-QAM Data Focus)');
 xlabel('In-Phase (I)'); ylabel('Quadrature (Q)');
 
-%% RADIAL PLOTS (FROM ORIGIN) dB - SCENARIO 1
+%% RADIAL PLOTS (FROM ORIGIN) dB - SCENARIO 2
 % Radial distances vector
 R_vec = linspace(5, 45, 300);
 

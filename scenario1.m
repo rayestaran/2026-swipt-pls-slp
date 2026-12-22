@@ -1,6 +1,4 @@
 % =========================================================================
-% IEEE TVT, NFF 3D + 64-QAM using SLP
-%
 % Author: Rafael G. Ayestarán, University of Oviedo (Spain), March 2026
 % =========================================================================
 clear; clc; close all;
@@ -65,7 +63,7 @@ X_tx = const_amp * exp(1j * angle(H_u_norm' * S_target));
 
 mu = 0.5; % Learning rate
 fprintf(['Calculating ' num2str(Nt) ' antenna phase-shift for SLP with constant envelope...\n']);
-for iter = 1:600   % Originalmente estaba en 400, lo he subido a 600 
+for iter = 1:600   
     Error = (H_u_norm * X_tx) - S_target;
     Gradient = H_u_norm' * Error;
     X_tx = X_tx - mu * Gradient;
@@ -74,18 +72,18 @@ end
 % X_tx is the concatenation of Tx vectors in the array
 
 % =========================================================================
-% COMPROBACIÓN TEÓRICA DE EVM EN EL USUARIO LEGÍTIMO
+% EVM TEST AT LEGITIMATE USER
 % =========================================================================
-% Señal recibida limpia (sin ruido) en el foco nominal
+% Clean signal at focal point
 Rx_clean_user = H_u_norm * X_tx; 
 
-% Ecualización (escalado respecto a los símbolos objetivo)
+% Equalization (scaling respect to target symbols)
 eq_factor = sum(Rx_clean_user .* conj(S_target)) / sum(abs(S_target).^2);
 Rx_eq_user = Rx_clean_user / eq_factor;
 
-% Cálculo del EVM en porcentaje
+% EVM percentage
 EVM_base = sqrt(mean(abs(Rx_eq_user - S_target).^2) / mean(abs(S_target).^2)) * 100;
-fprintf('\n---> EVM Teórico en el usuario (CSI Perfecto, PAPR 0 dB): %.4f%%\n\n', EVM_base);
+fprintf('\n---> EVM at user, theoretical (perfect CSI, PAPR 0 dB): %.4f%%\n\n', EVM_base);
 
 %% Preparing field representations: near-field region locations
 % Ranges:
@@ -142,13 +140,12 @@ Power_Map_dB = 10*log10(Power_Map / factor);
 Power_Map_dB2 = 10*log10(Power_Map2 / factor);
 Power_Map_dB3 = 10*log10(Power_Map3 / factor);
 
-
-%% NUEVA SECCIÓN PARA EL REVISOR 2: Comparativa de Heatmaps (NFF vs SLP)
-% Calculamos el vector NFF (Phase-conjugate MRT) estático
+%%
+% NFF vector (Phase-conjugate MRT) static
 x_nff_static = (1/sqrt(Nt)) * exp(1j * angle(H_u_norm')); 
 Power_Map_NFF = zeros(size(X_map));
 
-% Evaluamos el mapa de potencia para NFF en el plano X-Z
+% NFF power map, plane X-Z
 for i = 1:size(X_map, 1)
     for j = 1:size(X_map, 2)
         pos_grid = [X_map(i,j), pos_user(2), Z_map(i,j)]; 
@@ -156,18 +153,16 @@ for i = 1:size(X_map, 1)
         Power_Map_NFF(i,j) = abs(H_grid * x_nff_static)^2;
     end
 end
-% Usamos el factor de normalización global (asegúrate de que esta sección 
-% esté DESPUÉS de calcular la variable 'factor')
 Power_Map_NFF_dB = 10*log10(Power_Map_NFF / factor);
 
-% Calculamos límites de color locales para que ambas usen la misma escala
+% Color scale
 c_min = min([min(Power_Map_NFF_dB(:)), min(Power_Map_dB(:))]);
 c_max = max([max(Power_Map_NFF_dB(:)), max(Power_Map_dB(:))]);
 clims_local = [c_min c_max];
 levels_local = [-3 -6 -9 -20 -30];
 
-% Figura comparativa lado a lado
-fig_rev2 = figure('Name', 'Reviewer 2: Beamforming Comparison', 'Position', [100 200 900 400]);
+% Side by side plot
+fig_rev2 = figure('Name', 'Beamforming Comparison', 'Position', [100 200 900 400]);
 t_rev = tiledlayout(1,2,'Padding','compact','TileSpacing','compact');
 
 % Subplot 1: Phase-Conjugate MRT (NFF)
@@ -293,7 +288,7 @@ x_slp_rep = X_tx(:, idx_peak);
 % Calculate static NFF vector along the radial axis
 x_nff_rep = (1/sqrt(Nt)) * exp(1j * angle(H_u_norm')); 
 
-% Definition of unitary (steering) vectors directores from origin to each
+% Definition of unitary (steering) vectors from origin to each
 % user
 dir_user = pos_user / norm(pos_user);
 dir_eve  = pos_eve / norm(pos_eve);
@@ -350,29 +345,28 @@ legend('Traditional NFF', 'Proposed SLP', 'Location', 'southwest');
 ylim([-30 2]);
 
 %% =========================================================================
-% NEW SECTION: ROBUST STOCHASTIC MMSE-SLP (ICASSP Formulation - FIXED)
+% NEW SECTION: ROBUST STOCHASTIC MMSE-SLP
 % =========================================================================
 fprintf('\n--- Starting Robust Stochastic MMSE-SLP and Pareto Analysis ---\n');
 
-% 1. ESTADÍSTICA ESPACIAL (INTEGRACIÓN MONTE CARLO)
-% Fijamos sigma = 3 mm para que nuestro límite de confianza del 95% (2*sigma) 
-% establezca un "Punto de Estrés" de 6 mm. Se elige estratégicamente >5.35 mm 
-% (lambda/2 a 28 GHz) para someter al sistema a una inversión de fase completa 
-% y demostrar que el algoritmo MMSE sobrevive a la interferencia destructiva.
+% 1. SPATIAL STATISTICS (MONTE CARLO INTEGRATION)
+% We set sigma = 3 mm so that our 95% confidence bound (2*sigma) 
+% establishes a "Stress Point" of 6 mm. This is strategically chosen > 5.35 mm 
+% (lambda/2 at 28 GHz) to subject the system to a complete phase inversion 
+% and demonstrate that the MMSE algorithm survives destructive interference.
 std_dev_error_mm = 3;
 std_dev_error = (std_dev_error_mm * 1e-3) / lambda; 
 
-% FIJAMOS LA SEMILLA PARA GARANTIZAR REPRODUCIBILIDAD EN LAS GRÁFICAS
+% Seed fixed for reproductibility
 rng(42); 
 N_samples_cov = 800; 
 
 R_h = zeros(Nt, Nt); 
 h_mean = zeros(Nt, 1); 
 
-fprintf('1/4 Calculando estadística espacial R_h y h_mean (800 muestras)...\n');
-% Genera 800 valores aleatorios en torno al punto de usuario, con la
-% estadística que hemos definido, gaussiana con std_dev_error. Con eso
-% calcula el h_mean
+fprintf('1/4 Computing spatial statistics R_h and h_mean (800 samples)...\n');
+% 800 random values around user, with the defined statistics 
+% That defines h_mean
 for k = 1:N_samples_cov
     error_3D = std_dev_error * randn(1, 3);
     pos_k = pos_user + error_3D; 
@@ -384,7 +378,7 @@ end
 R_h = R_h / N_samples_cov; 
 h_mean = h_mean / N_samples_cov;
 
-% 2. PGD ESTRICTO (PAPR 0 dB): NOMINAL VS ROBUSTO
+% 2. PGD (PAPR 0 dB): NOMINAL VS ROBUST
 const_amp = 1 / sqrt(Nt); 
 mu = 0.5; 
 num_iters = 600;
@@ -392,33 +386,33 @@ num_iters = 600;
 X_tx_nom = const_amp * exp(1j * angle(H_u_norm' * S_target)); 
 X_tx_rob_strict = X_tx_nom; 
 
-fprintf('2/4 Ejecutando PGD Estricto (PAPR 0 dB) Nominal y Robusto...\n');
+fprintf('2/4 Strict PGD (PAPR 0 dB) Nominal and Robust...\n');
 for iter = 1:num_iters 
-    % Nominal Estricto
+    % Nominal 
     Grad_nom = H_u_norm' * ((H_u_norm * X_tx_nom) - S_target);               
     X_tx_nom = X_tx_nom - mu * Grad_nom;                
     X_tx_nom = const_amp * exp(1j * angle(X_tx_nom)); 
     
-    % Robusto Estricto
+    % Robust
     Grad_rob = (R_h * X_tx_rob_strict) - (conj(h_mean) * S_target); 
     X_tx_rob_strict = X_tx_rob_strict - mu * Grad_rob;                
     X_tx_rob_strict = const_amp * exp(1j * angle(X_tx_rob_strict)); 
 end
 
-% COMPROBACIÓN TEÓRICA DE EVM EN EL USUARIO LEGÍTIMO
+% THEORETICAL EVM CHECK AT THE LEGITIMATE USER
 Rx_clean_user = H_u_norm * X_tx_nom; 
 eq_factor = sum(Rx_clean_user .* conj(S_target)) / sum(abs(S_target).^2);
 Rx_eq_user = Rx_clean_user / eq_factor;
 EVM_base = sqrt(mean(abs(Rx_eq_user - S_target).^2) / mean(abs(S_target).^2)) * 100;
-fprintf('\n---> EVM Teórico en el usuario (CSI Perfecto, PAPR 0 dB): %.4f%%\n\n', EVM_base);
+fprintf('\n---> EVM at user, theoretical (perfect CSI, PAPR 0 dB): %.4f%%\n\n', EVM_base);
 
-% 3. CURVA DE SENSIBILIDAD ESPACIAL
+% 3. SPATIAL SENSITIVITY CURVE
 dir_err = [1, 1, 1] / norm([1, 1, 1]);
 desviaciones_mm = linspace(0, 8, 15);
 EVM_nom_sens = zeros(size(desviaciones_mm));
 EVM_rob_sens = zeros(size(desviaciones_mm));
 
-fprintf('3/4 Calculando Curva de Sensibilidad Espacial...\n');
+fprintf('3/4 Spatial sensitivity curve...\n');
 for d_idx = 1:length(desviaciones_mm)
     err_m = desviaciones_mm(d_idx) * 1e-3;
     H_err = calc_h(pos_user + (err_m / lambda) * dir_err) / loss_factor;
@@ -428,28 +422,28 @@ for d_idx = 1:length(desviaciones_mm)
     Rx_n_eq = Rx_n / (sum(Rx_n .* conj(S_target)) / sum(abs(S_target).^2));
     EVM_nom_sens(d_idx) = sqrt(mean(abs(Rx_n_eq - S_target).^2) / mean(abs(S_target).^2)) * 100;
     
-    % Robusto Estricto
+    % Robust
     Rx_r = (H_err.' * X_tx_rob_strict) * loss_factor;
     Rx_r_eq = Rx_r / (sum(Rx_r .* conj(S_target)) / sum(abs(S_target).^2));
     EVM_rob_sens(d_idx) = sqrt(mean(abs(Rx_r_eq - S_target).^2) / mean(abs(S_target).^2)) * 100;
 end
 
 % =========================================================================
-% 4. CURVA DE PARETO (RELAJACIÓN DE PAPR Y EVALUACIÓN DEL ESPÍA)
+% 4. PARETO (PAPR RELAXATION AND EAVES EVALUATION)
 % =========================================================================
 const_amp_sq = const_amp^2; 
 beta_values = logspace(5, 0, 15);
 num_betas = length(beta_values);
 
 EVMs_pareto = zeros(1, num_betas);
-EVMs_eve_pareto = zeros(1, num_betas); % Nuevo: EVM del Espía
+EVMs_eve_pareto = zeros(1, num_betas); % evm AT EAVES
 PAPRs_pareto = zeros(1, num_betas);
 
 norm_Rh = norm(R_h, 2); 
 err_test_mm = 2 * std_dev_error_mm; 
 H_real_norm = calc_h(pos_user + (err_test_mm * 1e-3 / lambda) * dir_err) / loss_factor;
 
-fprintf('4/4 Calculando Frontera de Pareto (Warm Start y Evaluación Eve)...\n');
+fprintf('4/4 Pareto FRONTIER (Warm Start and Eve eval)...\n');
 for b_idx = 1:num_betas
     beta_penal = beta_values(b_idx);
     X_tx_soft = X_tx_rob_strict; 
@@ -464,19 +458,19 @@ for b_idx = 1:num_betas
         X_tx_soft = X_tx_soft - mu_adaptive * (Grad_mmse + Grad_papr); 
     end
     
-% --- DENTRO DEL BUCLE DE LAS BETAS (Iteraciones de Pareto) ---
-    % Evaluación del PAPR
+
+    % PAPR
     pwr_peak = max(max(abs(X_tx_soft).^2));
     pwr_mean = mean(mean(abs(X_tx_soft).^2));
     PAPRs_pareto(b_idx) = 10 * log10(pwr_peak / pwr_mean);
     
-    % 1. Evaluación EVM Usuario Legítimo (6 mm) - Ecualizador MMSE Escalar
+    % 1. EVM Legit user (6 mm) - Equalization scalar MMSE
     Rx_soft = (H_real_norm.' * X_tx_soft) * loss_factor;
     eq_factor_user = sum(Rx_soft .* conj(S_target)) / sum(abs(S_target).^2);
     Rx_soft_eq = Rx_soft / eq_factor_user;
     EVMs_pareto(b_idx) = sqrt(mean(abs(Rx_soft_eq - S_target).^2) / mean(abs(S_target).^2)) * 100;
     
-    % 2. Evaluación EVM Espía (8 cm) - IDÉNTICO Ecualizador MMSE Escalar
+    % 2.  EVM Eve (8 cm) - IDENTICAL Equalization scalar MMSE
     Rx_eve_soft = (H_e_norm * X_tx_soft) * loss_factor;
     eq_factor_eve = sum(Rx_eve_soft .* conj(S_target)) / sum(abs(S_target).^2);
     Rx_eve_eq = Rx_eve_soft / eq_factor_eve;
@@ -484,21 +478,21 @@ for b_idx = 1:num_betas
 end
 
 % =========================================================================
-% 5. REPRESENTACIÓN GRÁFICA FINAL (EXPORTACIÓN PARA LATEX)
+% 5. PLOTS
 % =========================================================================
-disp('Generando figuras individuales para LaTeX (Sección 4.3)...');
+disp('Generating individual figures for LaTeX (Section 4.3)...');
 
-% Configuración base para que la letra y proporciones encajen en una columna
-w = 8;        % Ancho en cm (una columna típica de IEEE/Elsevier son ~8.8 cm)
-h = 6.5;      % Alto en cm
-fontsize = 8; % Tamaño de fuente
+% Base configuration so that font size and proportions fit a single column
+w = 8;        % Width in cm (a typical IEEE/Elsevier column is ~8.8 cm)
+h = 6.5;      % Height in cm
+fontsize = 8; % Font size
 
-% --- FIGURA 1: Curva de Sensibilidad ---
+% --- FIGURE 1: Sensitivity Curve ---
 f_sens = figure('Units', 'centimeters', 'Position', [2 2 w h]);
 plot(desviaciones_mm, EVM_nom_sens, '-ro', 'LineWidth', 1.5, 'MarkerSize', 4, 'MarkerFaceColor', 'r'); hold on;
 plot(desviaciones_mm, EVM_rob_sens, '-gs', 'LineWidth', 1.5, 'MarkerSize', 4, 'MarkerFaceColor', 'g');
 
-% Líneas de referencia con intérprete explícito
+% Reference lines with explicit interpreter
 yline(8.0, '--k', '3GPP Limit (8\%)', 'LineWidth', 1.5, 'LabelVerticalAlignment', 'bottom', 'Interpreter', 'latex');
 xline(err_test_mm, 'k:', 'Stress Point ($2\sigma$)', 'LineWidth', 1.5, 'Interpreter', 'latex');
 
@@ -509,18 +503,18 @@ ylabel('EVM (\%)', 'Interpreter', 'latex');
 legend('Nominal', 'Robust', 'Location', 'northwest', 'Interpreter', 'latex');
 ylim([0 40]); xlim([0 8]);
 
-% Aplicar estilo global a la figura
+% Apply global style to the figure
 set(gca, 'TickLabelInterpreter', 'latex');
 set(findall(f_sens, '-property', 'FontSize'), 'FontSize', fontsize);
 
-% Exportar Figura 1
+% Export Figure 1
 exportgraphics(f_sens, 'fig_sensitivity.pdf', 'ContentType', 'vector');
-% exportgraphics(f_sens, 'fig_sensitivity.png', 'Resolution', 300); % Descomentar si también quieres PNG
+% exportgraphics(f_sens, 'fig_sensitivity.png', 'Resolution', 300); % Uncomment if you also want PNG
 
-% --- FIGURA 2: Frontera de Pareto (Doble Eje) ---
+% --- FIGURE 2: Pareto Frontier (Dual Axis) ---
 f_pareto = figure('Units', 'centimeters', 'Position', [2 2 w h]);
 
-% EJE IZQUIERDO (Usuario - Azul)
+% LEFT AXIS (User - Blue)
 yyaxis left
 plot(PAPRs_pareto, EVMs_pareto, '-bd', 'LineWidth', 1.5, 'MarkerSize', 5, 'MarkerFaceColor', 'b'); hold on;
 yline(8.0, '--b', '3GPP Limit 8\%', 'LineWidth', 1.5, 'LabelHorizontalAlignment', 'center', 'Color', 'b', 'Interpreter', 'latex');
@@ -528,28 +522,28 @@ ylabel('User EVM (6 mm) (\%)', 'Color', 'b', 'Interpreter', 'latex');
 ylim([0 25]); 
 ax = gca;
 ax.YColor = 'b'; 
-ax.YAxis(1).TickLabelInterpreter = 'latex'; % Intérprete para el eje Y izquierdo
+ax.YAxis(1).TickLabelInterpreter = 'latex'; % Interpreter for the left Y-axis
 
-% EJE DERECHO (Espía - Rojo)
+% RIGHT AXIS (Eavesdropper - Red)
 yyaxis right
 plot(PAPRs_pareto, EVMs_eve_pareto, '-r^', 'LineWidth', 1.5, 'MarkerSize', 4, 'MarkerFaceColor', 'r');
 yline(8.0, '--r', '3GPP Limit 8\%', 'LineWidth', 1.5, 'LabelHorizontalAlignment', 'right', 'Color', 'r', 'Interpreter', 'latex');
 ylabel('Eve EVM (8 cm) (\%)', 'Color', 'r', 'Interpreter', 'latex');
-% Límite ajustado a 80 para enmarcar a la perfección el EVM estructural del ~40%
+% Limit adjusted to perfectly frame the ~40% structural EVM
 ylim([0 60]); 
 ax.YColor = 'r'; 
-ax.YAxis(2).TickLabelInterpreter = 'latex'; % Intérprete para el eje Y derecho
+ax.YAxis(2).TickLabelInterpreter = 'latex'; % Interpreter for the right Y-axis
 
 grid on; axis square;
 xlabel('Transmitted PAPR (dB)', 'Color', 'k', 'Interpreter', 'latex');
 xlim([-0.2 max(PAPRs_pareto)*1.1]);
 
-% Aplicar estilo global (eje X) y fuente
+% Apply global style (X-axis) and font size
 ax.XAxis.TickLabelInterpreter = 'latex';
 set(findall(f_pareto, '-property', 'FontSize'), 'FontSize', fontsize);
 
-% Exportar Figura 2
+% Export Figure 2
 exportgraphics(f_pareto, 'fig_pareto.pdf', 'ContentType', 'vector');
-% exportgraphics(f_pareto, 'fig_pareto.png', 'Resolution', 300); % Descomentar si también quieres PNG
+% exportgraphics(f_pareto, 'fig_pareto.png', 'Resolution', 300); % Uncomment if you also want PNG
 
-disp('¡Nuevas figuras de la Sección 4.3 exportadas con éxito y en formato idéntico!');
+disp('New Section 4.3 figures successfully exported in identical format!');
